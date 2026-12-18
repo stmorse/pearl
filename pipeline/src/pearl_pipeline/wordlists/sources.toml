@@ -1,0 +1,27 @@
+# Third-party wordlist sources.
+#
+# Each source is pinned to an exact commit and checksum, so a fetch is
+# reproducible and an upstream change is a deliberate edit here, not a surprise.
+#
+# `redistributable` decides whether a list may ever ship with the public site.
+# Verify the license before adding a source, and record it in PLAN.md.
+
+[[source]]
+id = "collaborative-word-list"
+name = "Collaborative Word List"
+repo = "Crossword-Nexus/collaborative-word-list"
+commit = "b51b2ad6876c1dc3f9df212e1ed8535fc9e4770a"
+path = "xwordlist.dict"
+sha256 = "a945a839a5f1e6f48caf9c8de446e5cd85f3567d7f62afcf54c6b738e8906ff4"
+license = "MIT"
+redistributable = true
+
+[[source]]
+id = "christophsjones"
+name = "Chris Jones crossword wordlist"
+repo = "christophsjones/crossword-wordlist"
+commit = "55e276efdda448bfa5b1e3f1c29c0fcc19b785ed"
+path = "crossword_wordlist.txt"
+sha256 = "24c597c27f5396b4c84907ba6400d5c7bf249330558696110d84443d278697be"
+license = "none declared"
+redistributable = false

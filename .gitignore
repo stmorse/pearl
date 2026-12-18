@@ -1,0 +1,41 @@
+# --- Data: local only -------------------------------------------------------
+# The NYT archive and anything built from it never enters git history.
+data/nyt_puzzles/
+data/packs/
+data/build/
+# Third-party wordlists are fetched by script, not committed (mixed licenses).
+data/wordlists/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# --- Web (Vite / Node) ------------------------------------------------------
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# --- Engine (Rust / WASM) ---------------------------------------------------
+target/
+# Generated from /engine by `npm run engine`; rebuilt on every dev/build run.
+web/src/core/engine/pkg/
+
+# --- Pipeline (Python / uv) -------------------------------------------------
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# --- Local config / secrets -------------------------------------------------
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# --- OS / editor ------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+*.swp

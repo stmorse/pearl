@@ -1,0 +1,32 @@
+{
+  "name": "pearl-web",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "engine": "wasm-pack build ../engine --target web --release --no-pack --out-dir ../web/src/core/engine/pkg --out-name pearl_engine",
+    "engine:dev": "wasm-pack build ../engine --target web --dev --no-pack --out-dir ../web/src/core/engine/pkg --out-name pearl_engine",
+    "dev": "npm run engine:dev && vite",
+    "build": "npm run engine && tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2",
+    "wasm-pack": "^0.15.2"
+  }
+}
