@@ -18,3 +18,23 @@ def data_dir() -> Path:
 
 def wordlists_dir() -> Path:
     return data_dir() / "wordlists"
+
+
+def archive_dir() -> Path:
+    return data_dir() / "nyt_puzzles"
+
+
+def working_db() -> Path:
+    return data_dir() / "build" / "pearl.sqlite"
+
+
+def anomalies_file() -> Path:
+    return data_dir() / "build" / "anomalies.tsv"
+
+
+def answer_stats_file() -> Path:
+    return data_dir() / "build" / "answer-stats.tsv"
+
+
+def pack_file() -> Path:
+    return data_dir() / "packs" / "nyt.pearlpack"

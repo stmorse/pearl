@@ -76,6 +76,20 @@ uv run pearl wordlists fetch
 Lists are downloaded into `data/wordlists/`, each pinned to an exact upstream
 commit and recorded with its license. `data/` is never committed.
 
+### Build a puzzle pack
+
+With an archive of puzzle files in `data/nyt_puzzles/` (one
+`YYYY-MM-DD.json` per puzzle, in the NYT API's format):
+
+```bash
+cd pipeline
+uv run pearl archive ingest
+uv run pearl pack build
+```
+
+The first command builds a local database and later only reads new or changed
+files. The second writes `data/packs/nyt.pearlpack`, for your own use only.
+
 ### Tests
 
 ```bash

@@ -1,0 +1,19 @@
+# Published editor credit -> editor's name. An exact, explicit mapping: a credit
+# not listed here is kept as published and reported as an anomaly.
+
+[editors]
+"Will Shortz" = "Will Shortz"
+"W. Shortz" = "Will Shortz"
+"Willl Shortz" = "Will Shortz"
+"Will Shorts" = "Will Shortz"
+"Bill Shortz" = "Will Shortz"
+"Will McShortz" = "Will Shortz"
+"Will Shortz Litzed by Nancy S." = "Will Shortz"
+"Eugene T. Maleska" = "Eugene T. Maleska"
+"Eugene T Maleska" = "Eugene T. Maleska"
+"Eugene T. Maleska. (Published via Across Lite)" = "Eugene T. Maleska"
+"Eugene T. Maleska. © 1982, The New York Times. Editor: Eugene T. Maleska" = "Eugene T. Maleska"
+"Will Weng" = "Will Weng"
+"Will Weng. © 1976, The New York Times. Editor: Will Weng" = "Will Weng"
+"Joel Fagliano" = "Joel Fagliano"
+"Mel Taub" = "Mel Taub"

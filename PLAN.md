@@ -4,7 +4,7 @@ Working design spec, decision log, and cross-session notes. README.md is the
 public face; CLAUDE.md holds the standing rules; this file holds everything
 that is still moving.
 
-Status: **M0 scaffold done; next is M1 (data)** (2026-12-17).
+Status: **M1 (data) done; next is M2 (search)** (2026-12-22).
 
 ---
 
@@ -48,6 +48,8 @@ Developed and used locally first; deployed publicly on GitHub Pages later.
 | 2026-12-17 | No default remote puzzle source. Public repos (e.g. doshea/nyt_crosswords) are a *suggested* source the user downloads themselves and imports. |
 | 2026-12-17 | Public repository. |
 | 2026-12-17 | Grid editor is all-in-one in ambition: standard features are a committed, sequenced backlog, not "maybe". |
+| 2026-12-22 | Data schema approved: one SQLite schema shared by the working database and the pack (`pipeline/src/pearl_pipeline/puzzles/schema.sql`). Clue texts and answers stored once each; plain grid string plus a sparse table for unusual cells. |
+| 2026-12-22 | "Modern" usage counts from 1993-11-21 (start of the Shortz era), kept beside the all-time count. |
 | 2026-12-17 | MIT license for code (`LICENSE`). Data keeps its own terms. Consequence: no code may be copied from AGPL projects such as Crosshare. |
 
 ## 4. Data tiers
@@ -77,8 +79,13 @@ Developed and used locally first; deployed publicly on GitHub Pages later.
 
 ### Puzzle pack mechanics
 
-- `pipeline` has a pack command: archive folder in, single pack file out
-  (SQLite; expected 50–150 MB, to be measured).
+- `pearl pack build` writes `data/packs/nyt.pearlpack`: a single SQLite file,
+  156 MB for the full archive, with a full-text index over clues. Measured
+  natively: every clue for ERA 6 ms, a clue-word search 1 ms, one puzzle
+  under 1 ms. Not yet measured in the browser.
+- For now building a pack needs the Python pipeline. Converting a raw archive
+  in the browser would be a second implementation of the ingest; deferred to
+  M6. The pack format is the contract either way.
 - Local dev: the dev server serves the pack from `data/packs/` and the app
   loads it automatically.
 - Public site: "Connect puzzle archive" takes a pack file, or a raw folder /
@@ -107,10 +114,19 @@ Open question — see section 11.
   945 with circled/shaded cells (cell `type` 2 or 3), 568 with rebus cells,
   7,711 clues with `relatives` (cross-references), 16K clues with
   `formatted` text, 1,628 cells with `moreAnswers`, 354 with notes.
-- **Unverified:** circles/shading may be under-recorded in the older
-  repo-sourced puzzles. Check before relying on it for theme detection.
-- Small irregularities to handle in ingest: ~175 cells without an `answer`,
-  one clue without a `label`.
+- **Circles are under-recorded in older puzzles.** Only 14 puzzles before
+  2000 have any, and shading appears only in puzzles from the NYT API. Theme
+  detection cannot rely on either before about 2000.
+- 1.56M clues reduce to 902K distinct clue texts.
+- Known irregularities, all handled and listed in `data/build/anomalies.tsv`:
+  175 cells without an answer (11 puzzles), 19 empty clues, 2 entries that
+  bend, and numbering that does not match the grid in 5 puzzles (1979-10-06,
+  1982-04-04, 1998-11-15, 2017-07-02, 2018-09-20).
+- Clue `formatted` text is HTML (including `<img>` and `<span>`): the web app
+  must sanitize it.
+- Joint bylines are split into people only when each part is a full name.
+  About 35 credits like "Fran and Lou Sabin" stay whole, and some appear in
+  two spellings.
 - `data/nyt_puzzles/TRACKER.md` tracks archive completeness (maintained
   outside this project).
 
@@ -134,7 +150,7 @@ data/            Local only, gitignored.
   nyt_puzzles/   Raw archive.
   wordlists/     Fetched third-party lists.
   packs/         Built puzzle packs.
-  build/         Derived artifacts before publishing.
+  build/         Working database, anomaly report, answer stats.
 ```
 
 The generated WASM package lands in `web/src/core/engine/pkg/` (ignored)
@@ -150,6 +166,12 @@ and writing files to disk. Nothing may depend on it.
 - No custom headers, so no `SharedArrayBuffer`: the engine is single-threaded
   per worker, and SQLite-in-WASM must use a storage backend that does not
   need it.
+  Checked against the SQLite WASM docs (2026-12-17): the `opfs-sahpool`
+  storage backend is the one meant for hosts that cannot set those headers.
+  It runs in a worker, has an `importDb` call for loading an existing
+  database file, and works in browsers released since March 2023 (Safari
+  16.4+). Its limit: only one tab can have the database open at a time.
+  The docs give no size ceiling, so a 100 MB+ pack still needs measuring.
 - No server-side routing: use hash routes (`/#/grid`).
 - No server: optional LLM features call the visitor's own endpoint from the
   browser (Ollama needs `OLLAMA_ORIGINS` set; unreliable in Safari).
@@ -330,7 +352,9 @@ Things the normalizer must handle:
   shows its version; verified in dev mode and as a production build served
   from a `/pearl/` sub-path (as GitHub Pages will serve it).
 - **M1 Data** — incremental ingest to normalized SQLite; pack builder;
-  usage-stats export.
+  usage-stats export. **Done 2026-12-22.** Full build about 25 s, daily
+  update well under a second. 400 random puzzles checked against their raw
+  files with no differences.
 - **M2 Search** — pattern search with usage stats; clue search against a pack.
 - **M3 Editor** — engine spike (ingrid_core in WASM), then the editor MVP
   with the slot inspector.
@@ -388,3 +412,11 @@ exposing `version()`, 1 test), `web/` (app shell, hash routing, engine
 worker and client, 12 tests). Next: M1 — design the normalized schema and
 incremental ingest; verify terms for Spread the Wordlist and Peter Broda's
 list.
+
+**2026-12-22** — M1. Wrote `pipeline/src/pearl_pipeline/puzzles/` (parser,
+incremental ingest, pack builder, stats export; 44 new tests, all on synthetic
+puzzles). `answer-stats.tsv` holds 165,754 answers, 8.3 MB (2.3 MB gzipped).
+Next: M2 — pattern search over wordlists with usage stats, then clue search
+against the pack, starting with whether a 156 MB pack loads and queries well
+through SQLite-in-WASM with `opfs-sahpool`. No Ollama server was tunneled on
+this date; the owner can start one when Track T needs it.
