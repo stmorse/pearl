@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { EngineClient, type WorkerLike } from './client.ts'
-import { dispatch } from './dispatch.ts'
-import type { EngineImpl, EngineRequest, EngineResponse } from './protocol.ts'
+import type { WorkerLike } from '../worker/client.ts'
+import { dispatch } from '../worker/dispatch.ts'
+import type { Response } from '../worker/protocol.ts'
+import { EngineClient } from './client.ts'
+import type { EngineImpl, EngineRequest } from './protocol.ts'
 
 const fakeEngine: EngineImpl = { version: () => '9.9.9' }
 
@@ -9,7 +11,7 @@ const fakeEngine: EngineImpl = { version: () => '9.9.9' }
 class FakeWorker implements WorkerLike {
   sent: EngineRequest[] = []
   terminated = false
-  private onMessage: ((event: { data: EngineResponse }) => void) | null = null
+  private onMessage: ((event: { data: Response }) => void) | null = null
   private onError: ((event: { message?: string }) => void) | null = null
   private readonly engine: Promise<EngineImpl> | null
 
@@ -31,7 +33,7 @@ class FakeWorker implements WorkerLike {
     this.terminated = true
   }
 
-  reply(data: EngineResponse): void {
+  reply(data: Response): void {
     this.onMessage?.({ data })
   }
 
@@ -49,7 +51,7 @@ describe('dispatch', () => {
   it('reports an unknown method as an error', async () => {
     const request = { id: 1, method: 'nope', params: undefined } as unknown as EngineRequest
     const response = await dispatch(request, Promise.resolve(fakeEngine))
-    expect(response).toEqual({ id: 1, ok: false, error: 'unknown engine method: nope' })
+    expect(response).toEqual({ id: 1, ok: false, error: 'unknown method: nope' })
   })
 
   it('reports a failed engine load as an error', async () => {

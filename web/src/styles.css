@@ -43,13 +43,15 @@ body {
 .app {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 2rem;
+  gap: 0.25rem 2rem;
   padding: 0.75rem 1.5rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -145,4 +147,424 @@ main {
 
 .engine[data-state='failed'] .dot {
   background: var(--bad);
+}
+
+/* --- Search --------------------------------------------------------------- */
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.problem {
+  color: var(--bad);
+}
+
+.numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  padding: 0.35rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.action:hover {
+  border-color: var(--accent);
+}
+
+main:has(.search-page) {
+  padding-top: 1.5rem;
+}
+
+.search-page {
+  display: grid;
+  gap: 2rem;
+  max-width: 78rem;
+  margin: 0 auto;
+}
+
+.search-page[data-panel] {
+  grid-template-columns: minmax(0, 1fr) 23rem;
+}
+
+.search-main {
+  min-width: 0;
+}
+
+.choice {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.choice button {
+  padding: 0.25rem 0.9rem;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.choice button[aria-pressed='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 600;
+}
+
+.search-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.search-controls input {
+  padding: 0.45rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.search-controls .query {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: 1.15rem;
+}
+
+.number-field {
+  display: grid;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.number-field input {
+  width: 5rem;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.hints ul {
+  padding: 0;
+  list-style: none;
+}
+
+.hints li {
+  margin: 0.4rem 0;
+}
+
+.hints button,
+.hints kbd {
+  padding: 0.1rem 0.45rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.results {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+}
+
+.results th,
+.results td {
+  padding: 0.25rem 0.6rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.results .numeric {
+  text-align: right;
+}
+
+.results thead th {
+  position: sticky;
+  top: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--bg);
+}
+
+.results thead button {
+  display: inline-flex;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.results thead [aria-sort] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.results .arrow {
+  display: inline-block;
+  width: 0.9em;
+  text-align: center;
+}
+
+/* Arrow on the left, so the label lines up with the numbers under it. */
+.results thead .numeric button {
+  flex-direction: row-reverse;
+}
+
+.results tbody tr,
+.clue-matches > li {
+  cursor: pointer;
+}
+
+.results tbody tr:hover,
+.clue-matches > li:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.results tr[data-selected],
+.clue-matches > li[data-selected] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.results tbody th button,
+.clue-matches > li > button {
+  padding: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.spark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 1.1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.spark span {
+  width: 5px;
+  background: var(--accent);
+  border-radius: 1px 1px 0 0;
+}
+
+.clue-matches {
+  padding: 0;
+  margin: 0 0 1rem;
+  list-style: none;
+}
+
+.clue-matches > li {
+  display: grid;
+  grid-template-columns: 11rem 3.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.clue-matches > li > button {
+  align-self: start;
+}
+
+.clue-matches ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.times {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-panel {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  max-height: calc(100vh - 2rem);
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.answer-panel header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.answer-panel h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.answer-panel h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.answer-panel .close {
+  align-self: start;
+  padding: 0 0.4rem;
+  font-size: 1.3rem;
+  line-height: 1.4;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.scores {
+  margin: 0.75rem 0;
+}
+
+.scores div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.scores dt {
+  color: var(--muted);
+}
+
+.scores dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekdays {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  max-width: 20rem;
+  padding: 0;
+  margin: 0.75rem 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.weekdays li {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+}
+
+.weekdays .bar {
+  width: 1.25rem;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+.weekdays .day {
+  width: 100%;
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+
+.past-clues {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.past-clues > li {
+  border-bottom: 1px solid var(--border);
+}
+
+.past-clue {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+}
+
+summary.past-clue {
+  cursor: pointer;
+}
+
+.past-clue .when {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.past-clues .dates {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.by-answer {
+  max-width: 46rem;
+}
+
+@media (max-width: 60rem) {
+  main {
+    padding-inline: 1rem;
+  }
+
+  .search-page[data-panel] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search-main {
+    overflow-x: auto;
+  }
+
+  .answer-panel {
+    position: fixed;
+    inset: auto 0 0;
+    top: auto;
+    max-height: 60vh;
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 -4px 24px rgb(0 0 0 / 0.2);
+  }
+
+  .clue-matches > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .clue-matches ul {
+    grid-column: 1 / -1;
+  }
 }

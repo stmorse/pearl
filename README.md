@@ -2,7 +2,8 @@
 
 A crossword constructor's workbench that runs entirely in your browser.
 
-> **Status: early development.** Nothing here is usable yet.
+> **Status: early development.** Search works. The grid editor, theme explorer,
+> and wordlist curation are not built yet.
 
 ## What it will do
 
@@ -89,6 +90,15 @@ uv run pearl pack build
 
 The first command builds a local database and later only reads new or changed
 files. The second writes `data/packs/nyt.pearlpack`, for your own use only.
+
+To see how often each word has been used, also build the usage statistics:
+
+```bash
+uv run pearl stats export
+```
+
+The development server picks up whatever is in `data/`; reload the page after
+rebuilding something. Production builds do not include any of it.
 
 ### Tests
 

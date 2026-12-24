@@ -1,5 +1,6 @@
 import { hrefFor, routeById, ROUTES } from '../core/routes.ts'
 import { type EngineStatus, useEngineStatus } from './useEngineStatus.ts'
+import { SearchPage } from './search/SearchPage.tsx'
 import { useHashRoute } from './useHashRoute.ts'
 
 export function App() {
@@ -27,11 +28,15 @@ export function App() {
       </header>
 
       <main>
-        <section className="placeholder">
-          <h1>{route.label}</h1>
-          <p>{route.summary}</p>
-          <p className="muted">Not built yet — planned for milestone {route.milestone}.</p>
-        </section>
+        {current === 'search' ? (
+          <SearchPage />
+        ) : (
+          <section className="placeholder">
+            <h1>{route.label}</h1>
+            <p>{route.summary}</p>
+            <p className="muted">Not built yet — planned for milestone {route.milestone}.</p>
+          </section>
+        )}
       </main>
 
       <footer className="statusbar">

@@ -4,7 +4,8 @@ Working design spec, decision log, and cross-session notes. README.md is the
 public face; CLAUDE.md holds the standing rules; this file holds everything
 that is still moving.
 
-Status: **M1 (data) done; next is M2 (search)** (2026-12-22).
+Status: **M2 (search) done; next is M3 (editor), starting with the engine
+spike** (2026-12-23).
 
 ---
 
@@ -50,6 +51,12 @@ Developed and used locally first; deployed publicly on GitHub Pages later.
 | 2026-12-17 | Grid editor is all-in-one in ambition: standard features are a committed, sequenced backlog, not "maybe". |
 | 2026-12-22 | Data schema approved: one SQLite schema shared by the working database and the pack (`pipeline/src/pearl_pipeline/puzzles/schema.sql`). Clue texts and answers stored once each; plain grid string plus a sparse table for unusual cells. |
 | 2026-12-22 | "Modern" usage counts from 1993-11-21 (start of the Shortz era), kept beside the all-time count. |
+| 2026-12-23 | Clue search uses SQLite in the browser (`@sqlite.org/sqlite-wasm`, Apache-2.0, `opfs-sahpool` storage), not a custom index. Measured on the full pack first; see section 4. |
+| 2026-12-23 | One Search page, Words and Clues, sharing an answer panel that becomes the slot inspector in M3. |
+| 2026-12-23 | Pattern syntax: `?` (or `.`) one letter, `*` any run, `/…/` a regular expression. |
+| 2026-12-23 | Each list's score stays in its own column until M4 settles one scale. Archive answers in no list are searchable, unscored. Entries with digits are left out. |
+| 2026-12-23 | Only one tab can hold the pack: the newest tab takes it, and the older one offers to take it back. |
+| 2026-12-23 | The app finds its data through `data/manifest.json`. The dev server makes one up from `data/`; builds contain no data until M6 decides what ships. |
 | 2026-12-17 | MIT license for code (`LICENSE`). Data keeps its own terms. Consequence: no code may be copied from AGPL projects such as Crosshare. |
 
 ## 4. Data tiers
@@ -82,7 +89,14 @@ Developed and used locally first; deployed publicly on GitHub Pages later.
 - `pearl pack build` writes `data/packs/nyt.pearlpack`: a single SQLite file,
   156 MB for the full archive, with a full-text index over clues. Measured
   natively: every clue for ERA 6 ms, a clue-word search 1 ms, one puzzle
-  under 1 ms. Not yet measured in the browser.
+  under 1 ms.
+- Measured in the browser (Chromium 156, 2026-12-23; first run / repeat):
+  every ERA clue 0.2-0.3 s / 4 ms; "greek letter" under 0.1 s / 1 ms; a very
+  common word ("city") 0.7-1.1 s / 14 ms; "the", the worst case, about 1.5 s.
+  Copying the pack into browser storage takes about 0.4 s from local disk and
+  happens once per pack version. Not tested in Safari or Firefox.
+- SQLite's storage layer deletes its files if it fails to start, unless
+  `preserveOnInitFailure` is set. The pack worker sets it; keep it.
 - For now building a pack needs the Python pipeline. Converting a raw archive
   in the browser would be a second implementation of the ingest; deferred to
   M6. The pack format is the contract either way.
@@ -185,8 +199,7 @@ and writing files to disk. Nothing may depend on it.
   loaded wordlists, in a worker. Results show score, source list, and usage
   stats. Fast enough to run on every keystroke.
 - **Clue search:** full-text over clues, and answer to clues. Needs a pack.
-  The heaviest client-side piece: SQLite-in-WASM with FTS, or a lazily
-  loaded index. Measure before choosing.
+  SQLite-in-WASM with full-text search, in a worker (`web/src/core/pack/`).
 - **Slot inspector:** the integration point with the editor. Selecting a slot
   runs the pattern search for its current letters and shows candidates, usage
   stats, and past clues in a side panel. This replaces the Crossfire +
@@ -356,6 +369,9 @@ Things the normalizer must handle:
   update well under a second. 400 random puzzles checked against their raw
   files with no differences.
 - **M2 Search** — pattern search with usage stats; clue search against a pack.
+  **Done 2026-12-23.** Counts checked against independent queries of the raw
+  data with no differences; works as a production build with plain static
+  files under `/pearl/`.
 - **M3 Editor** — engine spike (ingrid_core in WASM), then the editor MVP
   with the slot inspector.
 - **M4 Curation** — overlay model and review UI.
@@ -376,8 +392,6 @@ Things the normalizer must handle:
   enable a template library without a pack).
 - Embedding model: none is installed on the Ollama server. Pick one and pull
   it, and pick the matching in-browser model for free-text queries.
-- Clue search storage: SQLite-in-WASM vs. a custom index. Decide by
-  measurement in M2.
 - `npm audit` reports one high-severity advisory in `tar`, pulled in only by
   the `wasm-pack` npm wrapper (it unpacks wasm-pack's own release binary at
   install time; nothing ships to the site). Forcing the patched `tar` 8
@@ -420,3 +434,13 @@ Next: M2 — pattern search over wordlists with usage stats, then clue search
 against the pack, starting with whether a 156 MB pack loads and queries well
 through SQLite-in-WASM with `opfs-sahpool`. No Ollama server was tunneled on
 this date; the owner can start one when Track T needs it.
+
+**2026-12-23** — M2. Measured the pack in a browser, settled the design, then
+built the Search page: `web/src/core/words/` (patterns, list parsing, index),
+`web/src/core/pack/` (SQLite worker, queries, tab handover),
+`web/src/core/worker/` (typed worker calls, now shared with the engine),
+`web/dev-data.ts` (serves `data/` in development), `web/src/ui/search/`.
+51 web tests. A regular expression that runs over 4 seconds is stopped by
+restarting its worker. Known gaps: Safari and Firefox untested; clue
+formatting (italics and the like) is shown as plain text; the weekday column
+cannot be sorted. Next: M3 — the `ingrid_core` spike, then the editor.

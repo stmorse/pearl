@@ -5,7 +5,7 @@
 //
 // `./pkg/` is generated from the Rust crate in /engine by `npm run engine`.
 
-import { dispatch } from './dispatch.ts'
+import { dispatch } from '../worker/dispatch.ts'
 import init, { version } from './pkg/pearl_engine.js'
 import type { EngineImpl, EngineRequest } from './protocol.ts'
 
