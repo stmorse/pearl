@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { EditorState } from '../../core/grid/editor.ts'
 import type { PuzzleSummary } from '../../core/grid/library.ts'
 import { canSave, editor } from '../../core/grid/service.ts'
+import { ExportMenu } from './ExportMenu.tsx'
 
 const SIZES = [15, 21]
 
@@ -13,7 +14,7 @@ interface Props {
 
 /** The open puzzle's name, and switching between puzzles. */
 export function PuzzleBar({ state, toGrid }: Props) {
-  const { id, title, saving, puzzles } = state
+  const { id, title, author, saving, puzzles } = state
   const [confirming, setConfirming] = useState<string | null>(null)
 
   return (
@@ -24,6 +25,14 @@ export function PuzzleBar({ state, toGrid }: Props) {
         placeholder="Untitled puzzle"
         value={title}
         onChange={(event) => editor.rename(event.target.value)}
+        onKeyDown={(event) => event.key === 'Enter' && toGrid()}
+      />
+      <input
+        className="puzzle-author"
+        aria-label="Author"
+        placeholder="Author"
+        value={author}
+        onChange={(event) => editor.setAuthor(event.target.value)}
         onKeyDown={(event) => event.key === 'Enter' && toGrid()}
       />
       <select
@@ -44,6 +53,7 @@ export function PuzzleBar({ state, toGrid }: Props) {
             </option>
           ))}
       </select>
+      <ExportMenu state={state} />
       {SIZES.map((size) => (
         <button
           key={size}

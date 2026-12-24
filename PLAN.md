@@ -4,8 +4,8 @@ Working design spec, decision log, and cross-session notes. README.md is the
 public face; CLAUDE.md holds the standing rules; this file holds everything
 that is still moving.
 
-Status: **M3 (editor) under way: steps 1 (grid editing) and 2 (autofill and
-candidates) of 3 done; next is step 3, clues and export** (2026-12-24).
+Status: **M3 (editor) done: grid editing, autofill, clues and export. Next is
+M4, wordlist curation** (2026-12-24).
 
 ---
 
@@ -64,6 +64,8 @@ Developed and used locally first; deployed publicly on GitHub Pages later.
 | 2026-12-24 | Puzzles in progress are kept in the browser's `localStorage`, saved on every edit. |
 | 2026-12-24 | Until M4 settles one score scale, the engine uses one list: the first in the manifest (the Collaborative Word List). |
 | 2026-12-24 | One engine worker, not two. Selecting entries works during a fill because each analysis already covers every slot; editing the grid stops the fill. |
+| 2026-12-24 | Clues are stored by answer, not by number: numbers shift when blocks move, and a word that returns gets its clue back. An answer appearing twice in a grid shares one clue. |
+| 2026-12-24 | `.puz` export needs a finished grid; `.ipuz` takes an unfinished one. Missing clues never block an export, but are counted in its message. |
 | 2026-12-24 | Spread the Wordlist waits for M4. |
 | 2026-12-17 | MIT license for code (`LICENSE`). Data keeps its own terms. Consequence: no code may be copied from AGPL projects such as Crosshare. |
 
@@ -422,6 +424,7 @@ Things the normalizer must handle:
      answer panel for the selected slot, autofill for the grid or a region.
      **Done 2026-12-24.**
   3. Clues with past clues alongside; `.puz` and `.ipuz` export.
+     **Done 2026-12-24.**
 - **M4 Curation** — overlay model and review UI.
 - **M5 Theme explorer UI.**
 - **M6 Public deploy** on GitHub Pages, with the connect-a-pack flow.
@@ -511,3 +514,13 @@ compiles the engine optimized. Known gaps: only identical answers count as
 duplicates (CAT and CATS can both appear); an area cannot be marked by touch;
 Safari and Firefox untested. Next: step 3 — clues with past clues alongside,
 `.puz` and `.ipuz` export.
+
+**2026-12-24, later still** — M3 step 3. `web/src/core/files/` (`puz.ts`,
+`ipuz.ts`, `export.ts`), clues and author in the saved puzzle (older saves
+still open), and in `web/src/ui/grid/` the clue list and export menu. The
+`.puz` layout follows the community's description of the format; checksums and
+clue order were confirmed with a separately written reader, but no file has
+been opened in Across Lite or Crossfire yet. Known gaps: pearl cannot read
+either format back in; `.puz` is Latin-1, so other characters are replaced and
+the message says which had no equivalent; the grid's undo does not cover clues;
+rebus and circles are not supported. Next: M4 — wordlist curation.

@@ -4,14 +4,16 @@ import { BLOCK, slotName, slotText } from '../../core/grid/grid.ts'
 import { assistant, editor } from '../../core/grid/service.ts'
 import { Choice } from '../search/fields.tsx'
 import { useStore } from '../useStore.ts'
+import { ClueList } from './ClueList.tsx'
 import { FEW, GridView, TIGHT } from './GridView.tsx'
 import { PuzzleBar } from './PuzzleBar.tsx'
-import { SidePanel } from './SidePanel.tsx'
+import { SidePanel, type Tab } from './SidePanel.tsx'
 
 export function GridPage() {
   const state = useStore(editor.state)
   const assistance = useStore(assistant.state)
   const [clicks, setClicks] = useState<'select' | 'blocks'>('select')
+  const [tab, setTab] = useState<Tab>('candidates')
   const gridRef = useRef<SVGSVGElement>(null)
   const toGrid = () => gridRef.current?.focus({ preventScroll: true })
   const slot = currentSlot(state)
@@ -104,8 +106,9 @@ export function GridPage() {
             ))}
           </dl>
         </details>
+        <ClueList state={state} onWrite={() => setTab('clues')} toGrid={toGrid} />
       </section>
-      <SidePanel state={state} assistance={assistance} apply={editor.apply} />
+      <SidePanel state={state} assistance={assistance} apply={editor.apply} tab={tab} setTab={setTab} />
     </div>
   )
 }

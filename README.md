@@ -2,9 +2,9 @@
 
 A crossword constructor's workbench that runs entirely in your browser.
 
-> **Status: early development.** Search works, and grids can be built,
-> autofilled and saved. Clue writing and export are next; the theme explorer
-> and wordlist curation are not built yet.
+> **Status: early development.** Search works, and puzzles can be
+> built, autofilled, clued, saved and exported to `.puz` and `.ipuz`. The theme
+> explorer and wordlist curation are not built yet.
 
 ## What it will do
 

@@ -565,7 +565,7 @@ summary.past-clue {
 }
 
 .puzzle-title {
-  flex: 0 1 18rem;
+  flex: 0 1 14rem;
   min-width: 8rem;
   padding: 0.3rem 0.6rem;
   font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
@@ -573,6 +573,30 @@ summary.past-clue {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+
+.puzzle-author {
+  flex: 0 1 9rem;
+  min-width: 7rem;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.puzzle-bar select.export {
+  width: 6.5rem;
+}
+
+/* After the buttons, though it follows its menu in the page. */
+.export-result {
+  order: 1;
+}
+
+.export-result:empty {
+  display: none;
 }
 
 .puzzle-bar select {
@@ -699,6 +723,85 @@ select:disabled {
 
 .shortcuts dd {
   margin: 0;
+}
+
+.clue-list {
+  margin-top: 1.5rem;
+}
+
+.clue-list h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.clue-list h2 .muted {
+  font-size: 0.95rem;
+  font-weight: normal;
+}
+
+.clue-list h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.clue-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.clue-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clue-list li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.25rem;
+  padding: 0.35rem 0.4rem;
+  border-top: 1px solid var(--border);
+}
+
+.clue-list li[data-current] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.clue-number {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.clue-answer {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+
+.clue-list input {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.25rem 0.45rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.unfinished {
+  padding: 0;
+  font: inherit;
+  letter-spacing: 0.1em;
+  text-align: left;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  background: none;
+  border: 0;
 }
 
 .grid-panel {

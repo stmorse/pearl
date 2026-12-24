@@ -1,11 +1,19 @@
 import type { Grid } from './grid.ts'
 
+/**
+ * Clues by answer rather than by number: numbers shift whenever a block moves,
+ * and a word that is taken out and put back gets its clue back.
+ */
+export type Clues = Readonly<Record<string, string>>
+
 /** A puzzle as it is kept in the browser. */
 export interface SavedPuzzle {
   id: string
   title: string
+  author: string
   symmetric: boolean
   grid: Grid
+  clues: Clues
   /** ISO date and time of the last change. */
   updated: string
 }
@@ -49,8 +57,9 @@ export class Library {
   }
 
   /** Keep a puzzle. Throws if the browser refuses, as when storage is full. */
-  save({ id, title, symmetric, grid, updated }: SavedPuzzle): void {
-    this.storage.setItem(PREFIX + id, JSON.stringify({ format: FORMAT, title, symmetric, updated, ...grid }))
+  save({ id, title, author, symmetric, grid, clues, updated }: SavedPuzzle): void {
+    const text = JSON.stringify({ format: FORMAT, title, author, symmetric, updated, ...grid, clues })
+    this.storage.setItem(PREFIX + id, text)
   }
 
   remove(id: string): void {
@@ -75,18 +84,24 @@ export class Library {
 /** Read a stored puzzle, or null if it is damaged or from a newer version. */
 function parse(id: string, text: string): SavedPuzzle | null {
   try {
-    const { format, title, symmetric, updated, width, height, cells } = JSON.parse(text)
+    // Puzzles saved before there were clues have no author or clues.
+    const { format, title, author = '', symmetric, updated, width, height, cells, clues = {} } = JSON.parse(text)
     const sound =
       format === FORMAT &&
       typeof title === 'string' &&
+      typeof author === 'string' &&
       typeof updated === 'string' &&
       Number.isInteger(width) &&
       Number.isInteger(height) &&
       Array.isArray(cells) &&
       cells.length > 0 &&
       cells.length === width * height &&
-      cells.every((cell) => typeof cell === 'string')
-    return sound ? { id, title, symmetric: symmetric !== false, updated, grid: { width, height, cells } } : null
+      cells.every((cell) => typeof cell === 'string') &&
+      typeof clues === 'object' &&
+      clues !== null &&
+      Object.values(clues).every((clue) => typeof clue === 'string')
+    if (!sound) return null
+    return { id, title, author, symmetric: symmetric !== false, updated, grid: { width, height, cells }, clues }
   } catch {
     return null
   }

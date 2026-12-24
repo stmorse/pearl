@@ -74,3 +74,24 @@ it('follows a change made in another tab, as one step that can be undone', () =>
   here.apply(undo)
   expect(here.state.get().grid.cells.slice(0, 4)).toEqual(['A', '', '', ''])
 })
+
+it('keeps clues by answer, so they survive the word being taken out', () => {
+  const storage = memoryStorage()
+  const editor = start(storage)
+  editor.setAuthor('Ann')
+  editor.setClue('CAT', 'Pet')
+  editor.setClue('DOG', 'Best friend')
+  editor.setClue('DOG', '')
+  editor.apply((state) => type(state, 'C'))
+  expect(start(storage).state.get()).toMatchObject({ author: 'Ann', clues: { CAT: 'Pet' } })
+  expect(start(storage).state.get().clues).not.toHaveProperty('DOG')
+  editor.create(15)
+  expect(editor.state.get()).toMatchObject({ author: 'Ann', clues: {} })
+})
+
+it('opens puzzles saved before there were clues', () => {
+  const storage = memoryStorage()
+  const old = { format: 1, title: 'Old', symmetric: true, updated: '2026-01-01', width: 2, height: 1, cells: ['A', ''] }
+  storage.setItem('pearl.puzzle.old', JSON.stringify(old))
+  expect(start(storage).state.get()).toMatchObject({ title: 'Old', author: '', clues: {} })
+})

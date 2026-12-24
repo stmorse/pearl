@@ -1,11 +1,13 @@
 import { createStore, type Store } from '../store.ts'
 import { change, type Editing, startEditing } from './editing.ts'
 import { emptyGrid } from './grid.ts'
-import { Library, type PuzzleSummary, type SavedPuzzle } from './library.ts'
+import { type Clues, Library, type PuzzleSummary, type SavedPuzzle } from './library.ts'
 
 export interface EditorState extends Editing {
   id: string
   title: string
+  author: string
+  clues: Clues
   /** `new` until the first change: an untouched grid is not worth keeping. */
   saving: 'new' | 'saved' | 'failed'
   puzzles: PuzzleSummary[]
@@ -16,6 +18,9 @@ export interface Editor {
   state: Store<EditorState>
   apply(edit: (state: Editing) => Editing): void
   rename(title: string): void
+  setAuthor(author: string): void
+  /** Write an answer's clue. An empty one is forgotten. */
+  setClue(answer: string, clue: string): void
   setSymmetric(symmetric: boolean): void
   create(size: number): void
   open(id: string): void
@@ -34,12 +39,13 @@ export function createEditor(library: Library, options: Options = {}): Editor {
   const { now = () => new Date(), newId = () => crypto.randomUUID() } = options
   const state = createStore<EditorState>(latest())
 
-  function blank(size: number): EditorState {
-    return { ...startEditing(emptyGrid(size)), id: newId(), title: '', saving: 'new', puzzles: library.list() }
+  function blank(size: number, author = ''): EditorState {
+    const grid = startEditing(emptyGrid(size))
+    return { ...grid, id: newId(), title: '', author, clues: {}, saving: 'new', puzzles: library.list() }
   }
 
-  function opened({ id, title, grid, symmetric }: SavedPuzzle): EditorState {
-    return { ...startEditing(grid, symmetric), id, title, saving: 'saved', puzzles: library.list() }
+  function opened({ id, title, author, grid, symmetric, clues }: SavedPuzzle): EditorState {
+    return { ...startEditing(grid, symmetric), id, title, author, clues, saving: 'saved', puzzles: library.list() }
   }
 
   /** What to show first: the puzzle last worked on, or a new one. */
@@ -50,9 +56,9 @@ export function createEditor(library: Library, options: Options = {}): Editor {
   }
 
   function save(next: EditorState): void {
-    const { id, title, symmetric, grid } = next
+    const { id, title, author, symmetric, grid, clues } = next
     try {
-      library.save({ id, title, symmetric, grid, updated: now().toISOString() })
+      library.save({ id, title, author, symmetric, grid, clues, updated: now().toISOString() })
       library.last = id
       state.set({ ...next, saving: 'saved', puzzles: library.list() })
     } catch {
@@ -74,13 +80,21 @@ export function createEditor(library: Library, options: Options = {}): Editor {
 
     rename: (title) => save({ ...state.get(), title }),
 
+    setAuthor: (author) => save({ ...state.get(), author }),
+
+    setClue(answer, clue) {
+      const { [answer]: _, ...others } = state.get().clues
+      save({ ...state.get(), clues: clue === '' ? others : { ...others, [answer]: clue } })
+    },
+
     setSymmetric(symmetric) {
       const next = { ...state.get(), symmetric }
       if (next.saving === 'new') state.set(next)
       else save(next)
     },
 
-    create: (size) => state.set(blank(size)),
+    // Most people's puzzles are all by the same person.
+    create: (size) => state.set(blank(size, state.get().author)),
 
     open(id) {
       const puzzle = library.load(id)
@@ -105,10 +119,10 @@ export function createEditor(library: Library, options: Options = {}): Editor {
       const puzzles = library.list()
       const puzzle = id === before.id ? library.load(id) : null
       if (!puzzle) return state.set({ ...before, puzzles })
-      const { title, symmetric, grid } = puzzle
+      const { title, author, symmetric, grid, clues } = puzzle
       // One undo step, so nothing here is lost if the other tab was a mistake.
       const same = grid.cells.join() === before.grid.cells.join()
-      state.set({ ...before, ...(same ? {} : change(before, grid)), title, symmetric, saving: 'saved', puzzles })
+      state.set({ ...before, ...(same ? {} : change(before, grid)), title, author, symmetric, clues, saving: 'saved', puzzles })
     },
   }
 }

@@ -14,25 +14,29 @@ interface Props {
   state: Editing
   assistance: AssistantState
   apply: (edit: (state: Editing) => Editing) => void
+  tab: Tab
+  setTab: (tab: Tab) => void
 }
 
-type Tab = 'candidates' | 'clues' | 'stats'
+export type Tab = 'candidates' | 'clues' | 'stats'
 
 /** Autofill, and everything about the selected entry and the grid. */
-export function SidePanel({ state, assistance, apply }: Props) {
+export function SidePanel({ state, assistance, apply, tab, setTab }: Props) {
   const { grid } = state
   const slot = currentSlot(state)
-  const [tab, setTab] = useState<Tab>('candidates')
   // A candidate whose clues were asked for, until another entry is selected.
   const [inspected, setInspected] = useState<{ word: string; cells: string } | null>(null)
   const here = slot?.cells.join() ?? ''
 
   function answer(): string | null {
     if (!slot) return null
-    if (inspected?.cells === here) return inspected.word
+    const finished = (text: string) => (text.includes('?') ? null : text)
     const { fill } = assistance
-    const text = slotText(fill.state === 'proposed' ? withCells(grid, fill.letters) : grid, slot)
-    return text.includes('?') ? null : text
+    return (
+      finished(slotText(grid, slot)) ??
+      (inspected?.cells === here ? inspected.word : null) ??
+      (fill.state === 'proposed' ? finished(slotText(withCells(grid, fill.letters), slot)) : null)
+    )
   }
 
   return (
