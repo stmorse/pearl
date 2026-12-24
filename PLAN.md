@@ -4,8 +4,8 @@ Working design spec, decision log, and cross-session notes. README.md is the
 public face; CLAUDE.md holds the standing rules; this file holds everything
 that is still moving.
 
-Status: **M2 (search) done; next is M3 (editor), starting with the engine
-spike** (2026-12-23).
+Status: **M3 (editor) under way: steps 1 (grid editing) and 2 (autofill and
+candidates) of 3 done; next is step 3, clues and export** (2026-12-24).
 
 ---
 
@@ -57,6 +57,14 @@ Developed and used locally first; deployed publicly on GitHub Pages later.
 | 2026-12-23 | Each list's score stays in its own column until M4 settles one scale. Archive answers in no list are searchable, unscored. Entries with digits are left out. |
 | 2026-12-23 | Only one tab can hold the pack: the newest tab takes it, and the older one offers to take it back. |
 | 2026-12-23 | The app finds its data through `data/manifest.json`. The dev server makes one up from `data/`; builds contain no data until M6 decides what ships. |
+| 2026-12-24 | The fill engine is a patched copy of ingrid_core 2.0.0 in `engine/vendor/`; its changes are listed in `PEARL.md` there. |
+| 2026-12-24 | When a grid will not fill at the chosen minimum score, autofill stops, says so, and offers a lower limit. It never lowers it silently. |
+| 2026-12-24 | Region fill is part of M3, not the backlog. It checks that the rest can still be filled, and tries again if not. |
+| 2026-12-24 | Autofill shows a preview: Accept, Try another, Discard. It never changes letters you entered. |
+| 2026-12-24 | Puzzles in progress are kept in the browser's `localStorage`, saved on every edit. |
+| 2026-12-24 | Until M4 settles one score scale, the engine uses one list: the first in the manifest (the Collaborative Word List). |
+| 2026-12-24 | One engine worker, not two. Selecting entries works during a fill because each analysis already covers every slot; editing the grid stops the fill. |
+| 2026-12-24 | Spread the Wordlist waits for M4. |
 | 2026-12-17 | MIT license for code (`LICENSE`). Data keeps its own terms. Consequence: no code may be copied from AGPL projects such as Crosshare. |
 
 ## 4. Data tiers
@@ -284,24 +292,20 @@ engine interface now)
   by constraint propagation with no search — is in the MVP as per-cell
   viability. The rest is likely where a custom engine earns its place.
 
-### 7.5 Engine interface (sketch, to be refined in the spike)
+### 7.5 Engine interface
 
-```ts
-interface FillEngine {
-  loadWordlist(entries: { word: string; score: number }[]): Promise<void>;
-  // Propagation only, no search. Cheap enough to run on every edit.
-  analyze(grid: GridState): Promise<{
-    slots: { id: SlotId; candidates: RankedWord[] }[];
-    cells: { index: number; viableLetters: string }[];
-  }>;
-  // `slots` omitted means the whole grid; present means region fill.
-  fill(grid: GridState, opts: {
-    slots?: SlotId[];
-    minScore?: number;
-  }): AsyncIterable<FillResult>;
-  cancel(): void;
-}
-```
+`web/src/core/engine/client.ts` (`FillEngine`) and `protocol.ts` define it;
+`engine/src/filler.rs` implements it. Four calls: `load` a wordlist, `analyze`
+a grid, `fill` a grid or an area, `dispose` (the only way to interrupt).
+
+- **Analyze** cuts every slot down to words that agree with something in each
+  slot it crosses, with no search. A slot with nothing left is marked dead and
+  then ignored, so one bad spot does not condemn the whole grid. It returns a
+  count and the best 100 words for every slot, and how many letters are still
+  possible in each square.
+- **Fill** for an area takes the slots whose empty squares all lie inside it.
+  Dead slots elsewhere are left out of the search. It then spends up to 2 s
+  checking that the rest can still be filled, trying up to 6 fills.
 
 ## 8. Fill engine options surveyed (2026-12-17)
 
@@ -313,13 +317,52 @@ interface FillEngine {
 | keiranking/Phil | JavaScript | Apache-2.0 | Older. |
 | paulgb/crossword-composer | Rust | MIT | Unscored solver. |
 
+### Spike results: ingrid_core 2.0.0 in WASM (2026-12-24)
+
+Run in scratch space, not in the repo. **It passes**, but not unmodified:
+
+- It does not compile for the browser until `getrandom`'s `wasm_js` feature is
+  switched on, and then `find_fill` crashes on its first call because it reads
+  `std::time::Instant`, which browser WASM lacks. Its random seed is also
+  fixed, so it returns the same fill every time. All are few-line changes in
+  `backtracking_search.rs`, but they need our own copy of the crate.
+- **Region fill is a small change** to the same file: only search slots inside
+  the region, and return only those.
+- It cannot be interrupted without shared memory, which GitHub Pages rules
+  out. Cancelling means ending the worker; a fresh one is ready in about 0.6 s.
+
+Test set: 84 block patterns from the archive since 2015 (12 per weekday),
+Collaborative Word List, minimum score 50, 30 s limit, 7 fills at once in Node.
+"Themed" locks in the real long across answers (4 on Mon-Thu, 1 on Fri-Sat, 7
+on Sun).
+
+| | Open grid filled | Median | Themed filled | Themed, proved impossible |
+|---|---|---|---|---|
+| Mon-Thu | 47/48 | 0.4-0.7 s | 36/48 | 12 |
+| Fri-Sat | 13/24 | 10-13 s | 14/24 | 0 |
+| Sun | 11/12 | 4.4 s | 4/12 | 6 |
+
+- In a Chromium worker, one fill at a time, Mon-Thu medians are 0.2 s open and
+  0.08 s themed. Loading 557,610 words takes 0.6 s and 237 MB of memory. The
+  WASM file is 1.4 MB (0.5 MB gzipped).
+- **The score limit matters most.** Of the 25 fills that ran out of time, a
+  limit of 40 rescued 19 and 30 rescued 22 (8 s each). New random seeds rescued
+  1; Spread the Wordlist at 50 rescued 5. Of the 18 proved impossible, 15 fill
+  at 40 and all 18 at 30.
+- **Live analysis** (propagation, no search) takes a median 17-48 ms, at most
+  138 ms, in the browser. It located the problem in 14 of the 18 impossible
+  grids and raised no false alarms on the other 66.
+- **Corner fill** (top-left 7x7 of 36 themed grids) worked every time, median
+  0.13 s. In 5 the chosen corner left the rest impossible; checking the rest
+  and retrying up to 6 times cut that to 3.
+
 ## 9. Wordlist sources
 
 | List | License | Status |
 |---|---|---|
 | Collaborative Word List (Crossword-Nexus) | MIT | Downloaded. Redistributable. |
 | Chris Jones (christophsjones/crossword-wordlist) | None declared | Downloaded. Personal use only; do not ship. |
-| Spread the Wordlist | Unverified | Check terms on the site before fetching or shipping. |
+| Spread the Wordlist | CC BY-NC-SA 4.0 (per its site, checked 2026-12-24) | Not downloaded. The site allows use in free products with attribution, and selling puzzles made with it. |
 | Peter Broda | Unverified | Check terms on the site before fetching or shipping. |
 
 Only lists with a redistributable license can be part of the public site;
@@ -372,8 +415,13 @@ Things the normalizer must handle:
   **Done 2026-12-23.** Counts checked against independent queries of the raw
   data with no differences; works as a production build with plain static
   files under `/pearl/`.
-- **M3 Editor** — engine spike (ingrid_core in WASM), then the editor MVP
-  with the slot inspector.
+- **M3 Editor** — engine spike (ingrid_core in WASM; done, section 8), then
+  the editor in three steps:
+  1. Grid editing, stats, saving. **Done 2026-12-24.**
+  2. Engine behind its interface, live viability, ranked candidates, the
+     answer panel for the selected slot, autofill for the grid or a region.
+     **Done 2026-12-24.**
+  3. Clues with past clues alongside; `.puz` and `.ipuz` export.
 - **M4 Curation** — overlay model and review UI.
 - **M5 Theme explorer UI.**
 - **M6 Public deploy** on GitHub Pages, with the connect-a-pack flow.
@@ -444,3 +492,22 @@ built the Search page: `web/src/core/words/` (patterns, list parsing, index),
 restarting its worker. Known gaps: Safari and Firefox untested; clue
 formatting (italics and the like) is shown as plain text; the weekday column
 cannot be sorted. Next: M3 — the `ingrid_core` spike, then the editor.
+
+**2026-12-24** — M3 spike and step 1. Tested ingrid_core on 84 archive block
+patterns (section 8), agreed the editor design, then added the patched engine
+copy (`engine/vendor/ingrid_core/`, tested in `engine/tests/fill.rs`; not yet
+called from the page) and the Grid page: `web/src/core/grid/` (grid and
+numbering, stats, editing with undo, saved puzzles) and `web/src/ui/grid/`.
+Tabs showing the same puzzle follow each other. Known gaps: typing needs a
+physical keyboard; undo history is lost on reload or when switching puzzles;
+until export exists, clearing the browser's site data loses saved puzzles.
+
+**2026-12-24, later** — M3 step 2. `engine/src/filler.rs` (analysis, ranking,
+grid and area fill), `web/src/core/grid/assistant.ts` (keeps the engine in step
+with the grid), and in `web/src/ui/grid/` the autofill box, candidates, panel
+tabs and grid tints. Rechecked on the 84 benchmark grids: no given letter
+changed, no answer repeated, no viable grid marked dead. The dev build now
+compiles the engine optimized. Known gaps: only identical answers count as
+duplicates (CAT and CATS can both appear); an area cannot be marked by touch;
+Safari and Firefox untested. Next: step 3 — clues with past clues alongside,
+`.puz` and `.ipuz` export.

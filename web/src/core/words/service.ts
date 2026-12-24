@@ -59,6 +59,11 @@ export class WordService {
     return (await this.connect()).call('lookup', word)
   }
 
+  /** Several words at once, in the same order. */
+  async lookupAll(all: string[]): Promise<(WordRow | null)[]> {
+    return (await this.connect()).call('lookupAll', all)
+  }
+
   private connect(): Promise<WorkerClient<WordMethods>> {
     this.client ??= this.load().catch((error: Error) => {
       this.client = null

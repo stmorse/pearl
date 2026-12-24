@@ -12,15 +12,8 @@ import { WeekdayChart } from './Weekdays.tsx'
 const findWord = (word: string) => words.lookup(word)
 const findHistory = (answer: string) => pack.history(answer)
 
-/** Everything known about one answer. */
+/** The Search page's side panel. */
 export function AnswerPanel({ answer }: { answer: string }) {
-  const wordStatus = useStore(words.status)
-  const packReady = useStore(pack.status).state === 'ready'
-  const word = useLookup(answer, findWord)
-  const history = useLookup(packReady ? answer : null, findHistory)
-  const lists = wordStatus.state === 'ready' ? wordStatus.lists : []
-  const usage = word.data?.usage ?? history.data?.usage ?? null
-
   return (
     <aside className="answer-panel" aria-label={`Details for ${answer}`}>
       <header>
@@ -29,7 +22,22 @@ export function AnswerPanel({ answer }: { answer: string }) {
           ×
         </button>
       </header>
+      <AnswerDetails answer={answer} />
+    </aside>
+  )
+}
 
+/** Everything known about one answer. */
+export function AnswerDetails({ answer }: { answer: string }) {
+  const wordStatus = useStore(words.status)
+  const packReady = useStore(pack.status).state === 'ready'
+  const word = useLookup(answer, findWord)
+  const history = useLookup(packReady ? answer : null, findHistory)
+  const lists = wordStatus.state === 'ready' ? wordStatus.lists : []
+  const usage = word.data?.usage ?? history.data?.usage ?? null
+
+  return (
+    <>
       {lists.length > 0 && (
         <dl className="scores">
           {lists.map((list, i) => (
@@ -53,7 +61,7 @@ export function AnswerPanel({ answer }: { answer: string }) {
         {history.data && <PastClues clues={history.data.clues} />}
         {!history.busy && !history.data && !history.error && <p className="muted">None on record.</p>}
       </PackGate>
-    </aside>
+    </>
   )
 }
 

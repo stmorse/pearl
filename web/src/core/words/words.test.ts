@@ -149,6 +149,7 @@ describe('WordService', () => {
           load: () => index.info,
           search: (q) => (stuck ? new Promise(() => {}) : index.search(q)),
           lookup: (word) => index.lookup(word),
+          lookupAll: (all) => all.map((word) => index.lookup(word)),
         })
         workers.push(worker)
         return worker
@@ -174,6 +175,7 @@ describe('WordService', () => {
           },
           search: (q) => index.search(q),
           lookup: (word) => index.lookup(word),
+          lookupAll: (all) => all.map((word) => index.lookup(word)),
         }),
       manifest,
     )

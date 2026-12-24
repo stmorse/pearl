@@ -33,6 +33,7 @@ const impl: Impl<WordMethods> = {
   },
   search: (query) => loaded().search(query),
   lookup: (word) => loaded().lookup(word),
+  lookupAll: (all) => all.map((word) => loaded().lookup(word)),
 }
 
 self.addEventListener('message', (event: MessageEvent<Request<WordMethods>>) => {

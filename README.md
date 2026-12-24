@@ -2,7 +2,8 @@
 
 A crossword constructor's workbench that runs entirely in your browser.
 
-> **Status: early development.** Search works. The grid editor, theme explorer,
+> **Status: early development.** Search works, and grids can be built,
+> autofilled and saved. Clue writing and export are next; the theme explorer
 > and wordlist curation are not built yet.
 
 ## What it will do
@@ -121,3 +122,7 @@ crosswords.
 
 The code is released under the [MIT License](LICENSE). Wordlists and other
 third-party data keep their own licenses.
+
+The fill engine is a modified copy of
+[ingrid_core](https://github.com/rf-/ingrid_core) by Ryan Fitzgerald, also MIT;
+see [what was changed](engine/vendor/ingrid_core/PEARL.md).

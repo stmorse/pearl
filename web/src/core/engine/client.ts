@@ -1,19 +1,35 @@
 import { WorkerClient, type WorkerLike } from '../worker/client.ts'
-import type { EngineMethods } from './protocol.ts'
+import type { Analysis, EngineMethods, FillQuestion, FillResult, GridQuestion } from './protocol.ts'
 
-/** The page's handle on the fill engine. */
-export class EngineClient {
+/** The fill engine, as the rest of the app sees it. */
+export interface FillEngine {
+  load(list: string): Promise<number>
+  analyze(question: GridQuestion): Promise<Analysis>
+  fill(question: FillQuestion): Promise<FillResult>
+  /** Stop at once, even in the middle of a fill. Calls still in flight are rejected. */
+  dispose(): void
+}
+
+/** The page's handle on an engine running in a worker. */
+export class EngineClient implements FillEngine {
   private readonly rpc: WorkerClient<EngineMethods>
 
   constructor(worker: WorkerLike = spawnWorker()) {
-    this.rpc = new WorkerClient(worker, 'engine')
+    this.rpc = new WorkerClient(worker, 'fill engine')
   }
 
-  version(): Promise<string> {
-    return this.rpc.call('version', undefined)
+  load(list: string): Promise<number> {
+    return this.rpc.call('load', { list })
   }
 
-  /** Stop the worker. Calls still in flight are rejected. */
+  analyze(question: GridQuestion): Promise<Analysis> {
+    return this.rpc.call('analyze', question)
+  }
+
+  fill(question: FillQuestion): Promise<FillResult> {
+    return this.rpc.call('fill', question)
+  }
+
   dispose(): void {
     this.rpc.dispose()
   }

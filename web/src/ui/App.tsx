@@ -1,11 +1,15 @@
 import { hrefFor, routeById, ROUTES } from '../core/routes.ts'
-import { type EngineStatus, useEngineStatus } from './useEngineStatus.ts'
+import type { EngineStatus } from '../core/grid/assistant.ts'
+import { assistant } from '../core/grid/service.ts'
+import { formatCount } from './format.ts'
+import { GridPage } from './grid/GridPage.tsx'
 import { SearchPage } from './search/SearchPage.tsx'
 import { useHashRoute } from './useHashRoute.ts'
+import { useStore } from './useStore.ts'
 
 export function App() {
   const current = useHashRoute()
-  const engine = useEngineStatus()
+  const { engine } = useStore(assistant.state)
   const route = routeById(current)
 
   return (
@@ -28,7 +32,9 @@ export function App() {
       </header>
 
       <main>
-        {current === 'search' ? (
+        {current === 'grid' ? (
+          <GridPage />
+        ) : current === 'search' ? (
           <SearchPage />
         ) : (
           <section className="placeholder">
@@ -47,16 +53,25 @@ export function App() {
 }
 
 function EngineIndicator({ status }: { status: EngineStatus }) {
-  const text =
-    status.state === 'ready'
-      ? `Fill engine ${status.version} ready`
-      : status.state === 'failed'
-        ? `Fill engine failed to load: ${status.reason}`
-        : 'Loading fill engine…'
   return (
     <span className="engine" data-state={status.state} role="status">
       <span className="dot" aria-hidden="true" />
-      {text}
+      {describe(status)}
     </span>
   )
+}
+
+function describe(status: EngineStatus): string {
+  switch (status.state) {
+    case 'idle':
+      return 'Fill engine starts with the Grid page'
+    case 'loading':
+      return 'Loading fill engine…'
+    case 'ready':
+      return `Fill engine ready: ${formatCount(status.words)} words from the ${status.list}`
+    case 'absent':
+      return 'No wordlist here, so there is no autofill'
+    case 'failed':
+      return `Fill engine stopped working: ${status.reason}`
+  }
 }

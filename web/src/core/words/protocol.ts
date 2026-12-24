@@ -5,4 +5,5 @@ export interface WordMethods {
   load: { params: { lists: string[]; stats: string | null }; result: WordIndexInfo }
   search: { params: WordQuery; result: WordResult }
   lookup: { params: string; result: WordRow | null }
+  lookupAll: { params: string[]; result: (WordRow | null)[] }
 }
