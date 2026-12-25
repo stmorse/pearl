@@ -51,6 +51,15 @@ it('says so when the browser will not save, and keeps the work on screen', () =>
   expect(editor.state.get().grid.cells[0]).toBe('A')
 })
 
+it('adds a puzzle from a file beside the others', () => {
+  const storage = memoryStorage()
+  const editor = start(storage)
+  editor.rename('Mine')
+  editor.add({ title: 'Theirs', author: 'Bo', clues: { AB: 'x' }, grid: { width: 2, height: 2, cells: ['A', 'B', '#', ''] } })
+  expect(start(storage).state.get()).toMatchObject({ title: 'Theirs', author: 'Bo', clues: { AB: 'x' }, symmetric: false })
+  expect(editor.state.get().puzzles.map(({ title }) => title)).toEqual(['Theirs', 'Mine'])
+})
+
 it('ignores stored puzzles it cannot read', () => {
   const storage = memoryStorage()
   storage.setItem('pearl.puzzle.bad', '{')

@@ -4,8 +4,8 @@ Working design spec, decision log, and cross-session notes. README.md is the
 public face; CLAUDE.md holds the standing rules; this file holds everything
 that is still moving.
 
-Status: **M3 (editor) done: grid editing, autofill, clues and export. Next is
-M4, wordlist curation** (2026-12-24).
+Status: **M3 (editor) done: grid editing, autofill, clues, import and export.
+Next is M4, wordlist curation; its design is under discussion** (2026-12-24).
 
 ---
 
@@ -66,6 +66,7 @@ Developed and used locally first; deployed publicly on GitHub Pages later.
 | 2026-12-24 | One engine worker, not two. Selecting entries works during a fill because each analysis already covers every slot; editing the grid stops the fill. |
 | 2026-12-24 | Clues are stored by answer, not by number: numbers shift when blocks move, and a word that returns gets its clue back. An answer appearing twice in a grid shares one clue. |
 | 2026-12-24 | `.puz` export needs a finished grid; `.ipuz` takes an unfinished one. Missing clues never block an export, but are counted in its message. |
+| 2026-12-24 | Importing always makes a new puzzle, never replaces one. What pearl cannot hold (rebus letters after the first, circles, notes) is left out and named in the message. Bars and locked solutions are refused. |
 | 2026-12-24 | Spread the Wordlist waits for M4. |
 | 2026-12-17 | MIT license for code (`LICENSE`). Data keeps its own terms. Consequence: no code may be copied from AGPL projects such as Crosshare. |
 
@@ -277,7 +278,7 @@ everything is derived.
 - Other symmetries and arbitrary sizes.
 - Circles, shading, rebus.
 - Locked regions; compare multiple candidate fills.
-- Import `.puz` / `.ipuz` / `.jpz`; export `.jpz` and submission PDF.
+- Import `.jpz` (`.puz` and `.ipuz` done 2026-12-24); export `.jpz` and submission PDF.
 - Grid template library.
 - Theme-entry placement helper.
 
@@ -524,3 +525,13 @@ been opened in Across Lite or Crossfire yet. Known gaps: pearl cannot read
 either format back in; `.puz` is Latin-1, so other characters are replaced and
 the message says which had no equivalent; the grid's undo does not cover clues;
 rebus and circles are not supported. Next: M4 — wordlist curation.
+
+**2026-12-24, import** — `.puz` and `.ipuz` import in `web/src/core/files/`
+(`readPuz.ts`, `readIpuz.ts`, shared parts in `read.ts`, entry point
+`import.ts`), with an Import button. All 18,420 archive puzzles whose squares
+are plain letters came back the same after export and import in both formats
+(local check, not in the repo), apart from characters `.puz` cannot hold.
+That run found `.puz` files whose checksum starts with `{` being taken for
+`.ipuz`; fixed and tested. Known gaps: no file made by another program has been
+tried; grids over 50×50 are refused; the longest word the engine knows is 21
+letters, so longer entries always show as unfillable.

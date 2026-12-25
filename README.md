@@ -3,8 +3,8 @@
 A crossword constructor's workbench that runs entirely in your browser.
 
 > **Status: early development.** Search works, and puzzles can be
-> built, autofilled, clued, saved and exported to `.puz` and `.ipuz`. The theme
-> explorer and wordlist curation are not built yet.
+> built, autofilled, clued and saved. `.puz` and `.ipuz` files can be opened
+> and written. The theme explorer and wordlist curation are not built yet.
 
 ## What it will do
 

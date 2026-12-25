@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { EditorState } from '../../core/grid/editor.ts'
 import type { PuzzleSummary } from '../../core/grid/library.ts'
 import { canSave, editor } from '../../core/grid/service.ts'
-import { ExportMenu } from './ExportMenu.tsx'
+import { PuzzleFiles } from './PuzzleFiles.tsx'
 
 const SIZES = [15, 21]
 
@@ -53,7 +53,7 @@ export function PuzzleBar({ state, toGrid }: Props) {
             </option>
           ))}
       </select>
-      <ExportMenu state={state} />
+      <PuzzleFiles state={state} toGrid={toGrid} />
       {SIZES.map((size) => (
         <button
           key={size}

@@ -565,7 +565,7 @@ summary.past-clue {
 }
 
 .puzzle-title {
-  flex: 0 1 14rem;
+  flex: 0 1 12rem;
   min-width: 8rem;
   padding: 0.3rem 0.6rem;
   font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
@@ -586,21 +586,17 @@ summary.past-clue {
   border-radius: 6px;
 }
 
-.puzzle-bar select.export {
-  width: 6.5rem;
-}
-
-/* After the buttons, though it follows its menu in the page. */
-.export-result {
+/* After the other buttons, though it follows its own in the page. */
+.file-result {
   order: 1;
 }
 
-.export-result:empty {
+.file-result:empty {
   display: none;
 }
 
 .puzzle-bar select {
-  max-width: 12rem;
+  width: 6.5rem;
   padding: 0.35rem 0.6rem;
   font: inherit;
   color: inherit;

@@ -212,3 +212,20 @@ fn speaks_json_to_the_page() {
     assert_eq!(engine.fill(3, "c.t", None, 60, 1, 1000), "filled cat");
     assert_eq!(engine.fill(3, "c.t", None, 80, 1, 1000), "impossible");
 }
+
+#[test]
+fn handles_entries_longer_than_any_word() {
+    // An imported grid can be larger than the ones pearl makes.
+    let words = all_strings(2..=3, "ab");
+    let mut filler = filler(&words);
+    let open = ".".repeat(30 * 2);
+    let analysis = filler.analyze(30, &open, 50);
+    assert!(analysis.slots[0].dead);
+    assert!(!analysis.slots[2].dead);
+    assert_eq!(
+        filler.fill(30, &open, None, 50, 1, LIMIT),
+        Outcome::Impossible
+    );
+    let finished = "a".repeat(30);
+    assert!(filler.analyze(30, &finished, 50).slots[0].score.is_none());
+}

@@ -1,6 +1,7 @@
 import { createStore, type Store } from '../store.ts'
 import { change, type Editing, startEditing } from './editing.ts'
-import { emptyGrid } from './grid.ts'
+import type { Puzzle } from '../files/puzzle.ts'
+import { emptyGrid, isSymmetric } from './grid.ts'
 import { type Clues, Library, type PuzzleSummary, type SavedPuzzle } from './library.ts'
 
 export interface EditorState extends Editing {
@@ -23,6 +24,8 @@ export interface Editor {
   setClue(answer: string, clue: string): void
   setSymmetric(symmetric: boolean): void
   create(size: number): void
+  /** Open a puzzle from elsewhere as a new one of yours. */
+  add(puzzle: Puzzle): void
   open(id: string): void
   /** Delete the open puzzle for good and go to the latest of the others. */
   remove(): void
@@ -95,6 +98,11 @@ export function createEditor(library: Library, options: Options = {}): Editor {
 
     // Most people's puzzles are all by the same person.
     create: (size) => state.set(blank(size, state.get().author)),
+
+    add({ title, author, grid, clues }) {
+      const editing = startEditing(grid, isSymmetric(grid))
+      save({ ...editing, id: newId(), title, author, clues, saving: 'new', puzzles: [] })
+    },
 
     open(id) {
       const puzzle = library.load(id)

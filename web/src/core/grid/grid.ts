@@ -45,6 +45,10 @@ export function mirrored(grid: Grid, index: number): number {
   return grid.cells.length - 1 - index
 }
 
+export function isSymmetric(grid: Grid): boolean {
+  return grid.cells.every((cell, index) => (cell === BLOCK) === (grid.cells[mirrored(grid, index)] === BLOCK))
+}
+
 const layouts = new WeakMap<Grid, Layout>()
 
 /** Numbers and slots for a grid. Worked out once per grid. */
